@@ -221,8 +221,6 @@ const total = numericPrice + setupFee;
       };
       
       // Process payment through AcceptBlue API
-      console.log('Processing payment:', paymentData);
-      
       const response = await fetch('/api/process-payment', {
         method: 'POST',
         headers: {

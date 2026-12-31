@@ -808,7 +808,6 @@ const ENVIRONMENT = import.meta.env.PUBLIC_ACCEPTBLUE_ENVIRONMENT || "sandbox";
         hasCvv: !!paymentData.cvv,
         planName: paymentData.plan?.name,
       });
-      console.log("📝 Full payment data (with sensitive info):", paymentData);
 
       console.log("🌐 Sending request to /api/process-payment...");
       const response = await fetch("/api/process-payment", {
