@@ -1,5 +1,4 @@
 ---
-import { ViewTransitions } from 'astro:transitions';
 import ChatbaseWidget from '../components/ChatbaseWidget.astro';
 
 export interface Props {
@@ -86,7 +85,6 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'http://localhost
     <title>{title}</title>
 
     <!-- View Transitions for smooth navigation -->
-    <ViewTransitions />
     
     <!-- Global Styles -->
     <style>

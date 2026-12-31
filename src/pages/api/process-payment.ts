@@ -66,10 +66,6 @@ export const POST: APIRoute = async ({ request }) => {
       customerEmail: paymentData.customer?.email || "NOT PROVIDED",
       planId: paymentData.planId || "NOT PROVIDED",
     });
-    console.log(
-      "📝 Full Received payment data:",
-      JSON.stringify(paymentData, null, 2)
-    );
 
     // Validate ToS acceptance
     if (!paymentData.tosAcceptance?.accepted) {
@@ -376,10 +372,13 @@ export const POST: APIRoute = async ({ request }) => {
       `${ACCEPTBLUE_API_KEY}:${ACCEPTBLUE_PIN}`
     ).toString("base64");
 
-    console.log(
-      "Sending transaction request to AcceptBlue:",
-      JSON.stringify(transactionRequest, null, 2)
-    );
+    // Never log the full request: the direct-card fallback contains the card number and CVV
+    console.log("Sending transaction request to AcceptBlue:", {
+      amount: transactionRequest.amount,
+      planId: paymentData.planId,
+      customerId,
+      usesSavedPaymentMethod: !!paymentMethodId,
+    });
 
     const response = await fetch(`${MICAMP_BASE_URL}/transactions/charge`, {
       method: "POST",
@@ -408,12 +407,6 @@ export const POST: APIRoute = async ({ request }) => {
             result.message ||
             result.response_text ||
             "Payment processing failed",
-          details: result,
-          debug: {
-            sentRequest: transactionRequest,
-            responseStatus: response.status,
-            fullResponse: result,
-          },
         }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       );

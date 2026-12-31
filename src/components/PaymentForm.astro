@@ -200,7 +200,7 @@ const ACCEPTBLUE_ENVIRONMENT =
                 id="fallback-expiry"
                 name="expiry"
                 placeholder="12/25"
-                maxlength="5"
+                maxlength="7"
                 class="form-input w-full"
                 autocomplete="cc-exp"
               />
@@ -524,16 +524,49 @@ const ACCEPTBLUE_ENVIRONMENT =
       return formatted.substring(0, 19); // Max 16 digits + 3 spaces = 19 chars
     }
 
-    // Format expiration date with slash (MM/YY)
+    // Format expiration date as MM/YY. Also accepts M/YY and MM/YYYY.
     function formatExpiry(value) {
-      // Remove all non-digit characters
-      const digits = value.replace(/\D/g, "");
+      const slashIndex = value.indexOf("/");
+      let month;
+      let year;
 
-      if (digits.length === 0) return "";
-      if (digits.length <= 2) return digits;
+      if (slashIndex > 0) {
+        month = value.slice(0, slashIndex).replace(/\D/g, "");
+        year = value.slice(slashIndex + 1).replace(/\D/g, "");
+        // Digits pushed past the month belong to the year
+        year = month.slice(2) + year;
+        month = month.slice(0, 2);
+        if (month.length === 1) month = "0" + month;
+      } else {
+        const digits = value.replace(/\D/g, "");
+        month = digits.slice(0, 2);
+        year = digits.slice(2);
+      }
 
-      // Add slash after MM
-      return digits.substring(0, 2) + "/" + digits.substring(2, 4);
+      // No month starts with 2-9, so "5" can only mean "05"
+      if (/^[2-9]/.test(month)) {
+        year = month.slice(1) + year;
+        month = "0" + month[0];
+      }
+
+      if (year.startsWith("20")) {
+        // Shorten a 4-digit year (2029 -> 29) once it is complete
+        year = year.length >= 4 ? year.slice(2, 4) : year;
+      } else {
+        year = year.slice(0, 2);
+      }
+
+      return year ? month + "/" + year : month;
+    }
+
+    // Returns an error message, or "" when the expiry is usable
+    function getExpiryError(value) {
+      const match = value.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+      if (!match) return "Please enter the card expiry as MM/YY";
+
+      // Cards are valid through the last day of the expiry month
+      const firstInvalidDay = new Date(2000 + Number(match[2]), Number(match[1]), 1);
+      return firstInvalidDay <= new Date() ? "This card has expired" : "";
     }
 
     // Add formatting to card number field
@@ -620,6 +653,11 @@ const ACCEPTBLUE_ENVIRONMENT =
         
         if (!cardNumber || !expiryMonth || !expiryYear || !cvv) {
           throw new Error("Please fill in all payment fields");
+        }
+
+        const expiryError = getExpiryError(expiryParts.join("/"));
+        if (expiryError) {
+          throw new Error(expiryError);
         }
 
         console.log("Processing payment with direct card data...");
